@@ -1,0 +1,84 @@
+{
+  "database": {
+    "name": "DEMO_ComplaintAnalysis",
+    "description": "A database containing consumer complaints against financial institutions and detailed customer profiles.",
+    "views": [
+      {
+        "view_name": "Customer_360_Details",
+        "description": "Customer master data. Contains detailed profiles, financial summaries, and demographic information for each customer. This view can be joined with 'Customer_360_Complaints' using the customer identifier.",
+        "primary_key": ["Customer Identifier"],
+        "columns": [
+          {"column_name": "Customer Identifier", "data_type": "BIGINT", "description": "Unique identifier for each customer."},
+          {"column_name": "Name", "data_type": "STRING", "description": "Full name of the customer."},
+          {"column_name": "City", "data_type": "STRING", "description": "The city where the customer resides."},
+          {"column_name": "State", "data_type": "STRING", "description": "The state where the customer resides."},
+          {"column_name": "Customer Type", "data_type": "STRING", "description": "Type of customer, e.g., 'Consumer Only' or 'Consumer & Business'."},
+          {"column_name": "Product Holdings", "data_type": "STRING", "description": "A comma-separated list of products the customer holds."},
+          {"column_name": "Total Deposit Balance", "data_type": "BIGINT", "description": "The customer's total balance in deposit accounts."},
+          {"column_name": "Total Credit Balance", "data_type": "BIGINT", "description": "The customer's total outstanding balance on credit products."},
+          {"column_name": "Total Investments AUM", "data_type": "BIGINT", "description": "The customer's total Assets Under Management in investment accounts."},
+          {"column_name": "Customer Profitability", "data_type": "BIGINT", "description": "A metric indicating the profitability of the customer to the bank."},
+          {"column_name": "Customer Lifetime Value", "data_type": "BIGINT", "description": "A prediction of the net profit attributed to the entire future relationship with a customer."},
+          {"column_name": "Bank Tenure", "data_type": "FLOAT", "description": "The number of years the customer has been with the bank."},
+          {"column_name": "Affluence Segment", "data_type": "STRING", "description": "Customer segmentation based on wealth, e.g., 'Mass Affluent', 'Private Banking'."},
+          {"column_name": "Digital Banking Segment", "data_type": "STRING", "description": "Customer segmentation based on their digital banking usage."},
+          {"column_name": "Branch Banking Segment", "data_type": "STRING", "description": "Customer segmentation based on their physical branch usage."}
+        ]
+      },
+      {
+        "view_name": "Customer_360_Complaints",
+        "description": "Contains specific complaints filed by known customers. Each record is linked to a customer in the 'Customer_360_Details' view.",
+        "primary_key": ["complaint_id"],
+        "foreign_keys": [
+          {"column": "Customer_ID", "references": "Customer_360_Details", "references_column": "Customer Identifier"}
+        ],
+        "columns": [
+            {"column_name": "date_received", "data_type": "DATE", "description": "The date the complaint was received."},
+            {"column_name": "product", "data_type": "STRING", "description": "The product category the complaint is about (e.g., 'Mortgage')."},
+            {"column_name": "sub_product", "data_type": "STRING", "description": "The specific product sub-category (e.g., 'HELOC')."},
+            {"column_name": "issue", "data_type": "STRING", "description": "The main issue of the complaint."},
+            {"column_name": "sub_issue", "data_type": "STRING", "description": "A more specific category for the issue."},
+            {"column_name": "consumer_complaint_narrative", "data_type": "TEXT", "description": "The full text of the consumer's complaint narrative."},
+            {"column_name": "company_public_response", "data_type": "STRING", "description": "The company's public response, if any."},
+            {"column_name": "company", "data_type": "STRING", "description": "The company the complaint is against."},
+            {"column_name": "state", "data_type": "STRING", "description": "The state where the consumer resides."},
+            {"column_name": "zip_code", "data_type": "STRING", "description": "The consumer's zip code."},
+            {"column_name": "tags", "data_type": "STRING", "description": "Tags associated with the complaint."},
+            {"column_name": "consumer_consent_provided", "data_type": "STRING", "description": "Indicates if the consumer provided consent to publish the complaint narrative."},
+            {"column_name": "submitted_via", "data_type": "STRING", "description": "The channel used to submit the complaint (e.g., 'Web')."},
+            {"column_name": "date_sent_to_company", "data_type": "DATE", "description": "The date the complaint was forwarded to the company."},
+            {"column_name": "company_response_to_consumer", "data_type": "STRING", "description": "The company's categorized response to the consumer."},
+            {"column_name": "timely_response", "data_type": "STRING", "description": "Indicates if the company responded in a timely manner ('Yes'/'No')."},
+            {"column_name": "consumer_disputed", "data_type": "STRING", "description": "Indicates if the consumer disputed the company's response ('Yes'/'No')."},
+            {"column_name": "complaint_id", "data_type": "INTEGER", "description": "Unique identifier for the complaint."},
+            {"column_name": "Customer_ID", "data_type": "BIGINT", "description": "Identifier for the customer who filed the complaint. Foreign key to Customer_360_Details."}
+        ]
+      },
+      {
+        "view_name": "Consumer_Complaints",
+        "description": "A general log of all consumer complaints. Note: These complaints are not linked to a specific customer ID and cannot be directly joined with the 'Customer_360_Details' view.",
+        "primary_key": ["complaint_id"],
+        "columns": [
+            {"column_name": "date_received", "data_type": "DATE", "description": "The date the complaint was received."},
+            {"column_name": "product", "data_type": "STRING", "description": "The product category the complaint is about."},
+            {"column_name": "sub_product", "data_type": "STRING", "description": "The specific product sub-category."},
+            {"column_name": "issue", "data_type": "STRING", "description": "The main issue of the complaint."},
+            {"column_name": "sub_issue", "data_type": "STRING", "description": "A more specific category for the issue."},
+            {"column_name": "consumer_complaint_narrative", "data_type": "TEXT", "description": "The full text of the consumer's complaint narrative."},
+            {"column_name": "company_public_response", "data_type": "STRING", "description": "The company's public response, if any."},
+            {"column_name": "company", "data_type": "STRING", "description": "The company the complaint is against."},
+            {"column_name": "state", "data_type": "STRING", "description": "The state where the consumer resides."},
+            {"column_name": "zip_code", "data_type": "STRING", "description": "The consumer's zip code."},
+            {"column_name": "tags", "data_type": "STRING", "description": "Tags associated with the complaint."},
+            {"column_name": "consumer_consent_provided", "data_type": "STRING", "description": "Indicates if the consumer provided consent to publish the complaint narrative."},
+            {"column_name": "submitted_via", "data_type": "STRING", "description": "The channel used to submit the complaint."},
+            {"column_name": "date_sent_to_company", "data_type": "DATE", "description": "The date the complaint was forwarded to the company."},
+            {"column_name": "company_response_to_consumer", "data_type": "STRING", "description": "The company's categorized response to the consumer."},
+            {"column_name": "timely_response", "data_type": "STRING", "description": "Indicates if the company responded in a timely manner ('Yes'/'No')."},
+            {"column_name": "consumer_disputed", "data_type": "STRING", "description": "Indicates if the consumer disputed the company's response ('Yes'/'No')."},
+            {"column_name": "complaint_id", "data_type": "INTEGER", "description": "Unique identifier for the complaint."}
+        ]
+      }
+    ]
+  }
+}

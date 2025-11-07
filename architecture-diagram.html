@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent System Architecture</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        h1 {
+            color: #1a237e;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+        }
+        .diagram-container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .diagram-container h2 {
+            color: #283593;
+            margin-top: 0;
+            border-bottom: 3px solid #1976d2;
+            padding-bottom: 10px;
+        }
+        .diagram-container p {
+            color: #555;
+            line-height: 1.6;
+        }
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .legend {
+            background: #e3f2fd;
+            border-left: 4px solid #1976d2;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .legend h3 {
+            margin-top: 0;
+            color: #1565c0;
+        }
+        .legend ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        .legend li {
+            margin: 8px 0;
+            color: #424242;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        .tab {
+            padding: 12px 24px;
+            background: #f5f5f5;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.3s;
+        }
+        .tab:hover {
+            background: #e0e0e0;
+        }
+        .tab.active {
+            background: white;
+            color: #1976d2;
+            font-weight: bold;
+            box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏗️ Multi-Agent System Architecture</h1>
+    <p class="subtitle">Teradata Data Agent - Visual Architecture Guide</p>
+
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('overview')">System Overview</button>
+        <button class="tab" onclick="showTab('discovery')">Data Discovery Flow</button>
+        <button class="tab" onclick="showTab('query')">Query Execution Flow</button>
+        <button class="tab" onclick="showTab('components')">Agent Components</button>
+    </div>
+
+    <!-- OVERVIEW TAB -->
+    <div id="overview" class="tab-content active">
+        <div class="diagram-container">
+            <h2>📊 Complete System Architecture</h2>
+            <p>This diagram shows all agents, their relationships, and data flows in the multi-agent system.</p>
+            
+            <div class="mermaid">
+graph TB
+    User[👤 User] -->|Query| Root[🎯 TeradataCoordinator<br/>Root Agent]
+    
+    Root -->|1. Data Discovery| Analyst[🔍 AnalystAgent<br/>Schema Analysis]
+    Root -->|2. Query Building| QueryBuilder[🔨 QueryBuilderAgent<br/>SQL Generation]
+    Root -->|3. Query Execution| QueryExec[⚡ QueryExecutionAgent<br/>Execution & BI]
+    Root -->|4. Visualization| VizAgent[📊 VisualizationAgent<br/>Chart Generation]
+    
+    QueryBuilder -->|Pattern Retrieval| Exemplar[📚 SqlExemplarAgent<br/>SQL Examples]
+    
+    QueryExec -->|Auto-Viz| VizAgent
+    QueryExec -->|BI Analysis| BIModule[💡 Business Intelligence<br/>Risk & Insights]
+    
+    Analyst -->|Schema Info| Schema[(📋 db_schema.json<br/>3 Tables)]
+    QueryBuilder -->|Schema Info| Schema
+    Exemplar -->|Examples| Examples[(📖 sql_examples.json<br/>SQL Patterns)]
+    
+    QueryExec -->|SQL Queries| MCP[🔌 MCP Toolset<br/>11 Tools]
+    MCP -->|Results| Teradata[(🗄️ Teradata<br/>Database)]
+    
+    VizAgent -->|Code Execution| CodeExec[💻 VertexAI<br/>Code Executor]
+    
+    BIModule -->|Risk Metrics| QueryExec
+    BIModule -->|Insights| QueryExec
+    
+    style Root fill:#e1f5ff,stroke:#01579b,stroke-width:4px
+    style Analyst fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    style QueryBuilder fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    style QueryExec fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    style VizAgent fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    style Exemplar fill:#f1f8e9,stroke:#33691e,stroke-width:2px
+    style BIModule fill:#fff9c4,stroke:#f57f17,stroke-width:2px
+    style MCP fill:#e0f2f1,stroke:#004d40,stroke-width:2px
+    style Teradata fill:#263238,stroke:#000,color:#fff,stroke-width:2px
+    style Schema fill:#eceff1,stroke:#37474f,stroke-width:2px
+    style Examples fill:#eceff1,stroke:#37474f,stroke-width:2px
+    style CodeExec fill:#e3f2fd,stroke:#0d47a1,stroke-width:2px
+            </div>
+
+            <div class="legend">
+                <h3>🎨 Component Key</h3>
+                <ul>
+                    <li><strong>🎯 TeradataCoordinator</strong> - Root orchestrator, routes requests to specialists</li>
+                    <li><strong>🔍 AnalystAgent</strong> - Analyzes schema and provides data discovery</li>
+                    <li><strong>🔨 QueryBuilderAgent</strong> - Builds Teradata SQL queries with validation</li>
+                    <li><strong>⚡ QueryExecutionAgent</strong> - Executes queries and adds business intelligence</li>
+                    <li><strong>📊 VisualizationAgent</strong> - Generates charts using Python code</li>
+                    <li><strong>📚 SqlExemplarAgent</strong> - Provides SQL pattern examples</li>
+                    <li><strong>💡 Business Intelligence Module</strong> - Risk analysis & financial calculations</li>
+                    <li><strong>🔌 MCP Toolset</strong> - Teradata database connection layer</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- DATA DISCOVERY TAB -->
+    <div id="discovery" class="tab-content">
+        <div class="diagram-container">
+            <h2>🔍 Data Discovery Workflow</h2>
+            <p>When users ask "What data do we have?", this workflow is triggered.</p>
+            
+            <div class="mermaid">
+sequenceDiagram
+    participant U as 👤 User
+    participant R as 🎯 TeradataCoordinator
+    participant A as 🔍 AnalystAgent
+    participant S as 📋 db_schema.json
+    
+    U->>R: "What data do we have?"
+    activate R
+    Note over R: Route to AnalystAgent
+    R->>A: Analyze schema
+    activate A
+    A->>S: Load schema
+    S-->>A: 3 tables info
+    Note over A: Analyze ALL 3 tables:<br/>1. Consumer_Complaints<br/>2. Customer_360_Details<br/>3. Customer_360_Complaints
+    A->>A: Format as markdown tables<br/>with collapsible sections
+    A-->>R: Formatted discovery results
+    deactivate A
+    R->>R: Add executive synthesis
+    R-->>U: Present findings + suggestions
+    deactivate R
+    Note over R,U: ⏸️ STOP - Wait for user input<br/>Do NOT auto-execute suggestions
+            </div>
+
+            <div class="legend">
+                <h3>📝 Key Points</h3>
+                <ul>
+                    <li><strong>Always shows all 3 tables</strong> - Even if user asks about one</li>
+                    <li><strong>Uses collapsible sections</strong> - Reduces information overload</li>
+                    <li><strong>Suggests queries</strong> - But never auto-executes them</li>
+                    <li><strong>Stops and waits</strong> - User decides next action</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- QUERY EXECUTION TAB -->
+    <div id="query" class="tab-content">
+        <div class="diagram-container">
+            <h2>⚡ Query Building & Execution Workflow</h2>
+            <p>Complete flow from user query to results with business intelligence.</p>
+            
+            <div class="mermaid">
+sequenceDiagram
+    participant U as 👤 User
+    participant R as 🎯 Coordinator
+    participant QB as 🔨 QueryBuilder
+    participant E as 📚 Exemplar
+    participant QE as ⚡ QueryExecution
+    participant MCP as 🔌 MCP
+    participant DB as 🗄️ Teradata
+    participant BI as 💡 BI Module
+    participant V as 📊 Visualization
+    
+    U->>R: "Show top 5 complaint issues"
+    activate R
+    R->>QB: Build SQL query
+    activate QB
+    
+    alt Ambiguous Terms Detected
+        QB-->>R: CLARIFICATION_NEEDED
+        R-->>U: Present options
+        U->>R: Provide clarification
+        R->>QB: Retry with clarification
+    end
+    
+    QB->>E: Get SQL patterns
+    E-->>QB: Return examples
+    QB->>QB: Build with exact schema
+    QB-->>R: SQL + citations
+    deactivate QB
+    R-->>U: "Here's the SQL. Execute?"
+    deactivate R
+    Note over R,U: ⏸️ STOP - Wait for confirmation
+    
+    U->>R: "Yes, execute"
+    activate R
+    R->>QE: Execute query
+    activate QE
+    QE->>MCP: Run SQL
+    MCP->>DB: Execute
+    DB-->>MCP: Results
+    MCP-->>QE: Query results
+    
+    QE->>QE: Format as markdown table
+    
+    alt Data suitable for viz (5-15 rows)
+        QE->>V: Generate chart
+        V-->>QE: Chart image
+    end
+    
+    QE->>BI: Analyze for BI insights
+    BI-->>QE: Risk metrics & recommendations
+    
+    QE-->>R: Complete package:<br/>- Table<br/>- Chart<br/>- Insights
+    deactivate QE
+    R-->>U: Present analysis
+    deactivate R
+    Note over R,U: ⏸️ STOP - Wait for next input
+            </div>
+
+            <div class="legend">
+                <h3>🔐 Critical Rules</h3>
+                <ul>
+                    <li><strong>Schema validation</strong> - All table/column names verified against schema</li>
+                    <li><strong>Clarification first</strong> - Stops if terms like "high-value" are ambiguous</li>
+                    <li><strong>Explicit confirmation</strong> - Never executes without user saying "yes"</li>
+                    <li><strong>Auto-visualization</strong> - Charts auto-generated for 5-15 row datasets</li>
+                    <li><strong>Business intelligence</strong> - Every result includes financial impact & recommendations</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPONENTS TAB -->
+    <div id="components" class="tab-content">
+        <div class="diagram-container">
+            <h2>🧩 Agent Component Details</h2>
+            
+            <div class="mermaid">
+graph LR
+    subgraph Orchestration["🎯 Orchestration Layer"]
+        Root[TeradataCoordinator<br/>Model: Gemini 2.5 Pro<br/>Role: Executive Router]
+    end
+    
+    subgraph Specialists["👥 Specialist Agents"]
+        A1[AnalystAgent<br/>Model: Gemini 2.5 Pro<br/>Data Discovery]
+        A2[QueryBuilderAgent<br/>Model: Gemini 2.5 Pro<br/>SQL Generation]
+        A3[QueryExecutionAgent<br/>Model: Gemini 2.5 Pro<br/>Execution & BI]
+        A4[VisualizationAgent<br/>Model: Gemini 2.5 Pro<br/>Chart Creation]
+        A5[SqlExemplarAgent<br/>Model: Gemini 2.5 Flash<br/>Pattern Library]
+    end
+    
+    subgraph Tools["🔧 Tools & Services"]
+        T1[MCP Toolset<br/>11 Database Tools]
+        T2[VertexAI CodeExecutor<br/>Python Sandbox]
+        T3[Business Intelligence<br/>Risk & Financial Analysis]
+    end
+    
+    subgraph Data["📊 Data Sources"]
+        D1[db_schema.json<br/>Schema Definitions]
+        D2[sql_examples.json<br/>Query Patterns]
+        D3[Teradata Database<br/>DEMO_ComplaintAnalysis]
+    end
+    
+    Root --> A1
+    Root --> A2
+    Root --> A3
+    Root --> A4
+    
+    A2 --> A5
+    A3 --> A4
+    
+    A1 --> D1
+    A2 --> D1
+    A5 --> D2
+    A3 --> T1
+    A3 --> T3
+    A4 --> T2
+    T1 --> D3
+    
+    style Root fill:#e1f5ff,stroke:#01579b,stroke-width:3px
+    style A1 fill:#f3e5f5,stroke:#4a148c
+    style A2 fill:#fff3e0,stroke:#e65100
+    style A3 fill:#e8f5e9,stroke:#1b5e20
+    style A4 fill:#fce4ec,stroke:#880e4f
+    style A5 fill:#f1f8e9,stroke:#33691e
+    style T1 fill:#e0f2f1,stroke:#004d40
+    style T2 fill:#e3f2fd,stroke:#0d47a1
+    style T3 fill:#fff9c4,stroke:#f57f17
+    style D1 fill:#eceff1,stroke:#37474f
+    style D2 fill:#eceff1,stroke:#37474f
+    style D3 fill:#263238,stroke:#000,color:#fff
+            </div>
+
+            <div class="legend">
+                <h3>📋 Agent Specifications</h3>
+                <ul>
+                    <li><strong>TeradataCoordinator</strong>
+                        <ul>
+                            <li>Tools: All 4 specialist agents</li>
+                            <li>Output: Synthesized results with executive context</li>
+                        </ul>
+                    </li>
+                    <li><strong>AnalystAgent</strong>
+                        <ul>
+                            <li>Input: db_schema.json</li>
+                            <li>Output: Formatted discovery with markdown tables</li>
+                        </ul>
+                    </li>
+                    <li><strong>QueryBuilderAgent</strong>
+                        <ul>
+                            <li>Tools: SqlExemplarAgent</li>
+                            <li>Output: SQL query + Teradata documentation citations</li>
+                            <li>Special: Detects ambiguous terms, requests clarification</li>
+                        </ul>
+                    </li>
+                    <li><strong>QueryExecutionAgent</strong>
+                        <ul>
+                            <li>Tools: MCP Toolset, VisualizationAgent, BI Module</li>
+                            <li>Output: Markdown tables + charts + business insights</li>
+                            <li>Auto-generates visualizations for 5-15 row datasets</li>
+                        </ul>
+                    </li>
+                    <li><strong>VisualizationAgent</strong>
+                        <ul>
+                            <li>Tools: VertexAI Code Executor</li>
+                            <li>Libraries: pandas, matplotlib</li>
+                            <li>Output: Rendered chart images</li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="diagram-container">
+            <h2>🔌 MCP Toolset - 11 Database Tools</h2>
+            
+            <div class="mermaid">
+graph TB
+    MCP[MCP Toolset<br/>Teradata Connection]
+    
+    MCP --> T1[base_readQuery<br/>Execute SELECT]
+    MCP --> T2[base_tableDDL<br/>Get Table Definitions]
+    MCP --> T3[base_databaseList<br/>List Databases]
+    MCP --> T4[base_tableList<br/>List Tables]
+    MCP --> T5[base_columnDescription<br/>Column Info]
+    MCP --> T6[base_tablePreview<br/>Preview Data]
+    MCP --> T7[base_tableAffinity<br/>Relationships]
+    MCP --> T8[base_tableUsage<br/>Usage Stats]
+    MCP --> T9[base_query<br/>General Query]
+    MCP --> T10[base_tableBusinessDesc<br/>Business Descriptions]
+    MCP --> T11[base_databaseBusinessDesc<br/>DB Descriptions]
+    
+    style MCP fill:#e0f2f1,stroke:#004d40,stroke-width:3px
+    style T1 fill:#e8f5e9,stroke:#2e7d32
+    style T2 fill:#e8f5e9,stroke:#2e7d32
+    style T3 fill:#fff3e0,stroke:#ef6c00
+    style T4 fill:#fff3e0,stroke:#ef6c00
+    style T5 fill:#f3e5f5,stroke:#6a1b9a
+    style T6 fill:#f3e5f5,stroke:#6a1b9a
+    style T7 fill:#fce4ec,stroke:#ad1457
+    style T8 fill:#fce4ec,stroke:#ad1457
+    style T9 fill:#e3f2fd,stroke:#1565c0
+    style T10 fill:#fff9c4,stroke:#f9a825
+    style T11 fill:#fff9c4,stroke:#f9a825
+            </div>
+        </div>
+    </div>
+
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: { 
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            },
+            sequence: {
+                useMaxWidth: true,
+                wrap: true
+            }
+        });
+
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

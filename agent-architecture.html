@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent Architecture - Production Design</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #1a237e;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.2em;
+        }
+        .diagram-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        .diagram-section h2 {
+            color: #283593;
+            margin-top: 0;
+            border-bottom: 3px solid #1976d2;
+            padding-bottom: 10px;
+        }
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .info-box {
+            background: #e3f2fd;
+            border-left: 4px solid #1976d2;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .info-box h3 {
+            margin-top: 0;
+            color: #1565c0;
+        }
+        .info-box ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        .info-box li {
+            margin: 8px 0;
+            color: #424242;
+        }
+        .highlight {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Multi-Agent Architecture</h1>
+        <p class="subtitle">Production-Ready Design with RAG & Vector Stores</p>
+
+        <!-- MAIN ARCHITECTURE -->
+        <div class="diagram-section">
+            <h2>🏗️ Complete Agent Interaction Flow</h2>
+            
+            <div class="mermaid">
+graph TB
+    User[👤 User Input]
+    
+    subgraph Orchestration["🎯 Orchestration Layer"]
+        Root[TeradataCoordinator<br/>Root Agent]
+    end
+    
+    subgraph Agents["🤖 Specialist Agent Layer"]
+        Analyst[AnalystAgent<br/>Data Discovery]
+        QueryBuilder[QueryBuilderAgent<br/>SQL Generation]
+        QueryExec[QueryExecutionAgent<br/>Execution & BI]
+        Viz[VisualizationAgent<br/>Chart Generation]
+    end
+    
+    subgraph Knowledge["🧠 Knowledge Retrieval Systems"]
+        RAG[Vertex AI RAG Engine<br/>Schema & Pattern Search]
+        Vector[Teradata Vector Store<br/>Embedded Knowledge]
+    end
+    
+    subgraph MCP["🔌 MCP Server Layer"]
+        MCPMeta[Metadata Lookup<br/>Real-time Table Info]
+        MCPDocs[Documentation Retrieval<br/>Syntax & Examples]
+        MCPQuery[Query Execution<br/>Database Operations]
+    end
+    
+    subgraph Data["💾 Data Sources"]
+        DB[(Teradata Database<br/>DEMO_ComplaintAnalysis)]
+    end
+    
+    User -->|"What data available?"| Root
+    User -->|"Show top complaints"| Root
+    User -->|"Execute query"| Root
+    
+    Root -->|Route: Discovery| Analyst
+    Root -->|Route: Build Query| QueryBuilder
+    Root -->|Route: Execute| QueryExec
+    Root -->|Route: Visualize| Viz
+    
+    Analyst -->|Lookup Schema| RAG
+    Analyst -->|Vector Search| Vector
+    Analyst -->|Fast Metadata| MCPMeta
+    
+    QueryBuilder -->|Retrieve Patterns| RAG
+    QueryBuilder -->|Search Examples| Vector
+    QueryBuilder -->|Validate Schema| MCPMeta
+    QueryBuilder -->|Get Syntax Docs| MCPDocs
+    
+    QueryExec -->|Execute SQL| MCPQuery
+    QueryExec -->|Auto-trigger| Viz
+    
+    MCPQuery -->|Read/Write| DB
+    MCPMeta -->|Query Metadata| DB
+    
+    Analyst -->|Findings| Root
+    QueryBuilder -->|SQL + Citations| Root
+    QueryExec -->|Results + BI| Root
+    Viz -->|Charts| Root
+    
+    Root -->|Present Results| User
+    
+    style User fill:#e1f5ff,stroke:#01579b,stroke-width:3px
+    style Root fill:#fff3e0,stroke:#e65100,stroke-width:4px
+    style Analyst fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    style QueryBuilder fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    style QueryExec fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    style Viz fill:#f1f8e9,stroke:#33691e,stroke-width:2px
+    style RAG fill:#fff9c4,stroke:#f57f17,stroke-width:3px
+    style Vector fill:#fff9c4,stroke:#f57f17,stroke-width:3px
+    style MCPMeta fill:#e0f2f1,stroke:#004d40,stroke-width:2px
+    style MCPDocs fill:#e0f2f1,stroke:#004d40,stroke-width:2px
+    style MCPQuery fill:#e0f2f1,stroke:#004d40,stroke-width:2px
+    style DB fill:#263238,stroke:#000,color:#fff,stroke-width:3px
+            </div>
+
+            <div class="info-box">
+                <h3>🎯 Key Architectural Decisions</h3>
+                <ul>
+                    <li><strong>RAG Engine</strong> - Semantic search for schema definitions and SQL patterns (replaces static JSON files)</li>
+                    <li><strong>Vector Store</strong> - Fast similarity search for examples and documentation</li>
+                    <li><strong>MCP Server</strong> - Real-time metadata lookups and live documentation retrieval</li>
+                    <li><strong>Agent Isolation</strong> - Each agent has specific responsibilities and knowledge sources</li>
+                    <li><strong>No Auto-Chaining</strong> - Root agent always stops after each specialist agent call</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- USER INTERACTION PATTERNS -->
+        <div class="diagram-section">
+            <h2>💬 User Interaction Patterns</h2>
+            
+            <div class="mermaid">
+sequenceDiagram
+    participant U as 👤 User
+    participant R as 🎯 Coordinator
+    participant A as 🤖 Agent
+    participant K as 🧠 Knowledge<br/>(RAG/Vector)
+    participant M as 🔌 MCP Server
+    participant D as 💾 Database
+    
+    Note over U,D: Pattern 1: Data Discovery
+    U->>R: "What complaint data exists?"
+    activate R
+    R->>A: Route to AnalystAgent
+    activate A
+    A->>K: Vector search: "complaint schema"
+    K-->>A: Schema embeddings
+    A->>M: Get live table metadata
+    M->>D: Query system tables
+    D-->>M: Table info
+    M-->>A: Metadata + column details
+    A->>A: Format findings
+    A-->>R: Discovery results
+    deactivate A
+    R-->>U: Present 3 datasets + suggestions
+    deactivate R
+    Note over R,U: ⏸️ STOP - Wait for input
+    
+    Note over U,D: Pattern 2: Query Building
+    U->>R: "Show top 5 complaint issues"
+    activate R
+    R->>A: Route to QueryBuilderAgent
+    activate A
+    A->>K: RAG search: "aggregate query patterns"
+    K-->>A: Similar SQL examples
+    A->>M: Validate table/column names
+    M-->>A: Schema validation
+    A->>M: Get Teradata syntax docs
+    M-->>A: Documentation
+    A->>A: Build validated SQL
+    A-->>R: SQL query + citations
+    deactivate A
+    R-->>U: "Here's the SQL. Execute?"
+    deactivate R
+    Note over R,U: ⏸️ STOP - Await confirmation
+    
+    Note over U,D: Pattern 3: Execution
+    U->>R: "Yes, execute"
+    activate R
+    R->>A: Route to QueryExecutionAgent
+    activate A
+    A->>M: Execute SQL
+    M->>D: Run query
+    D-->>M: Results
+    M-->>A: Query results
+    A->>A: Format + BI analysis
+    A-->>R: Tables + Charts + Insights
+    deactivate A
+    R-->>U: Complete analysis
+    deactivate R
+    Note over R,U: ⏸️ STOP - Await next request
+            </div>
+
+            <div class="highlight">
+                <strong>🔑 Critical Pattern:</strong> The root agent <strong>ALWAYS STOPS</strong> after each specialist agent completes. This ensures users can review, modify, or redirect at any point. No automatic chaining occurs.
+            </div>
+        </div>
+
+        <!-- KNOWLEDGE RETRIEVAL ARCHITECTURE -->
+        <div class="diagram-section">
+            <h2>🧠 Knowledge Retrieval Architecture (Production)</h2>
+            
+            <div class="mermaid">
+graph LR
+    subgraph Agents["🤖 Agents Need Knowledge"]
+        A1[AnalystAgent]
+        A2[QueryBuilderAgent]
+    end
+    
+    subgraph RAG["🔍 Vertex AI RAG Engine"]
+        R1[Schema Definitions<br/>Embedded]
+        R2[SQL Pattern Library<br/>Embedded]
+        R3[Business Glossary<br/>Embedded]
+    end
+    
+    subgraph Vector["📊 Teradata Vector Store"]
+        V1[Table Descriptions<br/>Vectorized]
+        V2[Query Examples<br/>Vectorized]
+        V3[Documentation<br/>Vectorized]
+    end
+    
+    subgraph MCP["⚡ MCP Server - Real-time Lookups"]
+        M1[Live Metadata API<br/>Column types, constraints]
+        M2[Syntax Documentation<br/>Teradata SQL reference]
+        M3[Table Relationships<br/>Foreign keys, joins]
+        M4[Usage Statistics<br/>Query patterns]
+    end
+    
+    A1 -->|Semantic Search| RAG
+    A1 -->|Vector Similarity| Vector
+    A1 -->|Fast Lookup| MCP
+    
+    A2 -->|Pattern Retrieval| RAG
+    A2 -->|Example Search| Vector
+    A2 -->|Schema Validation| MCP
+    
+    RAG -->|Returns| Embeddings[Relevant Embeddings<br/>with Context]
+    Vector -->|Returns| Similar[Similar Documents<br/>with Scores]
+    MCP -->|Returns| Live[Live Data<br/>Real-time]
+    
+    style A1 fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    style A2 fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    style R1 fill:#fff9c4,stroke:#f57f17
+    style R2 fill:#fff9c4,stroke:#f57f17
+    style R3 fill:#fff9c4,stroke:#f57f17
+    style V1 fill:#ffe0b2,stroke:#ef6c00
+    style V2 fill:#ffe0b2,stroke:#ef6c00
+    style V3 fill:#ffe0b2,stroke:#ef6c00
+    style M1 fill:#e0f2f1,stroke:#004d40
+    style M2 fill:#e0f2f1,stroke:#004d40
+    style M3 fill:#e0f2f1,stroke:#004d40
+    style M4 fill:#e0f2f1,stroke:#004d40
+    style Embeddings fill:#e8eaf6,stroke:#3f51b5
+    style Similar fill:#e8eaf6,stroke:#3f51b5
+    style Live fill:#e8eaf6,stroke:#3f51b5
+            </div>
+
+            <div class="info-box">
+                <h3>🚀 Production Knowledge Sources</h3>
+                <ul>
+                    <li><strong>Vertex AI RAG Engine</strong>
+                        <ul>
+                            <li>Stores: Schema definitions, SQL patterns, business glossary</li>
+                            <li>Benefit: Semantic search with context understanding</li>
+                            <li>Use case: "Find tables related to customer complaints"</li>
+                        </ul>
+                    </li>
+                    <li><strong>Teradata Vector Store</strong>
+                        <ul>
+                            <li>Stores: Table descriptions, query examples, documentation</li>
+                            <li>Benefit: Fast vector similarity search</li>
+                            <li>Use case: "Find similar queries to GROUP BY patterns"</li>
+                        </ul>
+                    </li>
+                    <li><strong>MCP Server APIs</strong>
+                        <ul>
+                            <li>Provides: Real-time metadata, live syntax docs, current statistics</li>
+                            <li>Benefit: Always up-to-date, no stale data</li>
+                            <li>Use case: "Validate column exists in table right now"</li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- AGENT TRIGGERING LOGIC -->
+        <div class="diagram-section">
+            <h2>⚡ Agent Triggering Logic</h2>
+            
+            <div class="mermaid">
+flowchart TD
+    Start([User Input]) --> Root{Root Agent<br/>Analysis}
+    
+    Root -->|Contains:<br/>"what data"<br/>"available"<br/>"explore"| Analyst[Trigger:<br/>AnalystAgent]
+    Root -->|Contains:<br/>"show"<br/>"get"<br/>"analyze"| QueryBuilder[Trigger:<br/>QueryBuilderAgent]
+    Root -->|Contains:<br/>"yes"<br/>"execute"<br/>"run"| QueryExec[Trigger:<br/>QueryExecutionAgent]
+    Root -->|Contains:<br/>"chart"<br/>"visualize"<br/>"graph"| Viz[Trigger:<br/>VisualizationAgent]
+    
+    Analyst -->|Needs Patterns?| QueryBuilder2[May call<br/>QueryBuilderAgent<br/>for examples]
+    
+    QueryBuilder -->|Ambiguous?| Clarify{Need<br/>Clarification?}
+    Clarify -->|Yes| Stop1([Present Options<br/>& STOP])
+    Clarify -->|No| BuildSQL[Build SQL]
+    BuildSQL --> Stop2([Present SQL<br/>& STOP])
+    
+    QueryExec -->|Has Results?| AutoViz{5-15 rows<br/>aggregated?}
+    AutoViz -->|Yes| Viz2[Auto-trigger<br/>VisualizationAgent]
+    AutoViz -->|No| Format[Format Results]
+    Viz2 --> Format
+    Format --> Stop3([Present Analysis<br/>& STOP])
+    
+    Viz --> Generate[Generate Chart]
+    Generate --> Stop4([Display Chart<br/>& STOP])
+    
+    Stop1 --> Wait([⏸️ Wait for<br/>User Input])
+    Stop2 --> Wait
+    Stop3 --> Wait
+    Stop4 --> Wait
+    
+    Wait --> Start
+    
+    style Start fill:#e1f5ff,stroke:#01579b,stroke-width:2px
+    style Root fill:#fff3e0,stroke:#e65100,stroke-width:3px
+    style Analyst fill:#f3e5f5,stroke:#4a148c
+    style QueryBuilder fill:#e8f5e9,stroke:#1b5e20
+    style QueryExec fill:#fce4ec,stroke:#880e4f
+    style Viz fill:#f1f8e9,stroke:#33691e
+    style Wait fill:#ffebee,stroke:#c62828,stroke-width:3px
+    style Stop1 fill:#fff9c4,stroke:#f57f17
+    style Stop2 fill:#fff9c4,stroke:#f57f17
+    style Stop3 fill:#fff9c4,stroke:#f57f17
+    style Stop4 fill:#fff9c4,stroke:#f57f17
+            </div>
+
+            <div class="info-box">
+                <h3>🎯 Triggering Rules</h3>
+                <ul>
+                    <li><strong>AnalystAgent</strong> - Triggered by data discovery requests ("what", "available", "explore")</li>
+                    <li><strong>QueryBuilderAgent</strong> - Triggered by data retrieval requests ("show", "get", "analyze")</li>
+                    <li><strong>QueryExecutionAgent</strong> - Only triggered by explicit confirmation ("yes", "execute", "run")</li>
+                    <li><strong>VisualizationAgent</strong> - Triggered by viz requests OR auto-triggered by QueryExecutionAgent for suitable data</li>
+                    <li><strong>Root Agent</strong> - ALWAYS stops after each specialist completes, never chains automatically</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- MCP SERVER INTEGRATION -->
+        <div class="diagram-section">
+            <h2>🔌 MCP Server Integration Points</h2>
+            
+            <div class="mermaid">
+graph TB
+    subgraph Agents["🤖 Agent Layer"]
+        A1[AnalystAgent]
+        A2[QueryBuilderAgent]
+        A3[QueryExecutionAgent]
+    end
+    
+    subgraph MCP["🔌 MCP Server Capabilities"]
+        direction TB
+        M1[Metadata Lookup API]
+        M2[Documentation API]
+        M3[Query Execution API]
+        M4[Schema Validation API]
+        M5[Table Relationships API]
+        M6[Usage Statistics API]
+    end
+    
+    subgraph Services["💾 Backend Services"]
+        TD[(Teradata<br/>Database)]
+        Docs[(Documentation<br/>System)]
+        Stats[(Statistics<br/>Engine)]
+    end
+    
+    A1 -->|Fast metadata| M1
+    A1 -->|Table info| M5
+    A1 -->|Usage patterns| M6
+    
+    A2 -->|Validate schema| M4
+    A2 -->|Get syntax| M2
+    A2 -->|Check relationships| M5
+    
+    A3 -->|Execute queries| M3
+    A3 -->|Get metadata| M1
+    
+    M1 --> TD
+    M2 --> Docs
+    M3 --> TD
+    M4 --> TD
+    M5 --> TD
+    M6 --> Stats
+    
+    style A1 fill:#f3e5f5,stroke:#4a148c
+    style A2 fill:#e8f5e9,stroke:#1b5e20
+    style A3 fill:#fce4ec,stroke:#880e4f
+    style M1 fill:#e0f2f1,stroke:#004d40
+    style M2 fill:#e0f2f1,stroke:#004d40
+    style M3 fill:#e0f2f1,stroke:#004d40
+    style M4 fill:#e0f2f1,stroke:#004d40
+    style M5 fill:#e0f2f1,stroke:#004d40
+    style M6 fill:#e0f2f1,stroke:#004d40
+    style TD fill:#263238,stroke:#000,color:#fff
+    style Docs fill:#455a64,stroke:#000,color:#fff
+    style Stats fill:#455a64,stroke:#000,color:#fff
+            </div>
+
+            <div class="highlight">
+                <strong>💡 MCP Server Advantage:</strong> Instead of relying on static files, the MCP Server provides <strong>real-time, always-current</strong> information about tables, schemas, syntax, and relationships. This ensures agents never work with stale data.
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        mermaid.initialize({ 
+            startOnLoad: true,
+            theme: 'default',
+            flowchart: { 
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis'
+            },
+            sequence: {
+                useMaxWidth: true,
+                wrap: true,
+                actorMargin: 100
+            }
+        });
+    </script>
+</body>
+</html>

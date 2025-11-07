@@ -1,0 +1,935 @@
+{
+  "sql_corpus": [
+    {
+      "id": "complaint_analysis_001",
+      "title": "Complaint Volume and Percentage by Product",
+      "business_intent": "To understand the overall distribution of customer complaints across different product categories, identifying which products receive the most complaints both in absolute numbers and as a percentage of the total.",
+      "category": "Basic Aggregation",
+      "natural_language_variations": [
+        "Show me complaint volumes by product category.",
+        "What are our top complaint categories?",
+        "Give me a percentage breakdown of complaints by product."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "complaint",
+        "volume",
+        "percentage",
+        "product",
+        "rank"
+      ],
+      "query": "SELECT \n    product,\n    COUNT(*) as Complaint_Volume,\n    CAST(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER() AS DECIMAL(5,2)) as Percentage\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nGROUP BY product\nORDER BY Complaint_Volume DESC;",
+      "notes": "This is a foundational query for initial complaint analysis. The window function SUM() OVER() is used to calculate the percentage without a subquery."
+    },
+    {
+      "id": "complaint_analysis_002",
+      "title": "Top 10 States by Complaint Volume",
+      "business_intent": "To identify the top 10 geographic locations (states) with the highest complaint volumes, filtering only for states with a significant number of complaints (e.g., >100).",
+      "category": "Geographic Analysis",
+      "natural_language_variations": [
+        "Which states have the most complaints?",
+        "Show me the top states for complaint volume.",
+        "Geographic breakdown of complaints."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "state",
+        "geographic",
+        "top 10",
+        "volume",
+        "having"
+      ],
+      "query": "SELECT TOP 10\n    state,\n    COUNT(*) as Complaint_Volume,\n    COUNT(DISTINCT product) as Product_Variety\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE state IS NOT NULL\nGROUP BY state\nHAVING COUNT(*) > 100\nORDER BY Complaint_Volume DESC;",
+      "notes": "The HAVING clause is used to filter groups based on an aggregate condition, in this case, a complaint count greater than 100."
+    },
+    {
+      "id": "complaint_analysis_003",
+      "title": "Monthly Complaint Trends for a Specific Product",
+      "business_intent": "To analyze the monthly trend of complaints for a specific product over the last six months, helping to identify recent spikes or changes in complaint patterns.",
+      "category": "Time-Series Analysis",
+      "natural_language_variations": [
+        "Show me the monthly complaint trend for mortgages.",
+        "How have credit card complaints changed in the last 6 months?",
+        "Track monthly complaints."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "time-series",
+        "monthly",
+        "trend",
+        "date",
+        "product"
+      ],
+      "query": "SELECT \n    CAST(EXTRACT(YEAR FROM date_received) AS VARCHAR(4)) || '-' || LPAD(CAST(EXTRACT(MONTH FROM date_received) AS VARCHAR(2)), 2, '0') as Year_Month,\n    product,\n    COUNT(*) as Monthly_Complaints\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE date_received >= ADD_MONTHS(CURRENT_DATE, -6)\nGROUP BY 1, 2\nORDER BY 1 DESC, 3 DESC;",
+      "notes": "This query formats the Year and Month into a single sortable string. An alternative is to group by YEAR and MONTH columns separately."
+    },
+    {
+      "id": "complaint_analysis_004",
+      "title": "High-Value Customer Segment Profile",
+      "business_intent": "To profile high-value customer segments ('Private Banking', 'Mass Affluent') by calculating their average Customer Lifetime Value (CLV) and average financial balances, providing a baseline for understanding their value.",
+      "category": "Customer Segmentation",
+      "natural_language_variations": [
+        "What does our high-value customer segment look like?",
+        "Profile our Private Banking and Mass Affluent customers.",
+        "Show me the average CLV for top customer segments."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "customer segment",
+        "high-value",
+        "private banking",
+        "mass affluent",
+        "clv",
+        "profile"
+      ],
+      "query": "SELECT \n    \"Affluence Segment\",\n    COUNT(*) as Customer_Count,\n    CAST(AVG(\"Customer Lifetime Value\") AS DECIMAL(10,2)) as Avg_CLV,\n    CAST(AVG(COALESCE(\"Total Deposit Balance\",0) + COALESCE(\"Total Investments AUM\",0)) AS DECIMAL(15,2)) as Avg_Balance\nFROM DEMO_ComplaintAnalysis.Customer_360_Details\nWHERE \"Affluence Segment\" IN ('Private Banking', 'Mass Affluent')\nGROUP BY \"Affluence Segment\"\nORDER BY Avg_CLV DESC;",
+      "notes": "COALESCE is used to handle potential NULL values in balance columns, ensuring they are treated as zero in calculations."
+    },
+    {
+      "id": "complaint_analysis_005",
+      "title": "Complaint Analysis for High-Value Customer Segments",
+      "business_intent": "To specifically investigate the volume and average CLV of complaints related to a particular product (e.g., 'Mortgage') filed by high-value customers ('Private Banking' and 'Mass Affluent'). This helps quantify the impact of product issues on top-tier clients.",
+      "category": "Customer Segmentation",
+      "natural_language_variations": [
+        "Are mortgage complaints from our high-value customers?",
+        "Show me complaints from our most valuable customers.",
+        "Focus on Private Banking customer complaints for mortgages."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "high-value",
+        "private banking",
+        "mortgage",
+        "complaint count",
+        "join"
+      ],
+      "query": "SELECT \n    c.\"Affluence Segment\",\n    cc.product,\n    COUNT(*) as Complaint_Count,\n    CAST(AVG(c.\"Customer Lifetime Value\") AS DECIMAL(10,2)) as Avg_CLV_Complainants\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints cc\nINNER JOIN DEMO_ComplaintAnalysis.Customer_360_Details c\n    ON cc.Customer_ID = c.\"Customer Identifier\"\nWHERE c.\"Affluence Segment\" IN ('Private Banking', 'Mass Affluent')\n    AND cc.product = 'Mortgage'\nGROUP BY c.\"Affluence Segment\", cc.product\nORDER BY Complaint_Count DESC;",
+      "notes": "This query joins complaint data with customer detail data to link complaints directly to customer value segments."
+    },
+    {
+      "id": "complaint_analysis_006",
+      "title": "Top Issues for High-Value Mortgage Customers",
+      "business_intent": "To drill down into the specific issues driving complaints from high-value customers for a given product (e.g., 'Mortgage'). This helps prioritize operational fixes that will have the greatest impact on retaining valuable customers.",
+      "category": "Root Cause Analysis",
+      "natural_language_variations": [
+        "What specific mortgage issues are our high-value customers complaining about?",
+        "Break down the mortgage issues for Private Banking clients.",
+        "Show me the top 10 issues for our most valuable customers."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "issue",
+        "root cause",
+        "high-value",
+        "mortgage",
+        "customer retention"
+      ],
+      "query": "SELECT TOP 10\n    cc.issue,\n    COUNT(*) as Issue_Count,\n    COUNT(DISTINCT cc.Customer_ID) as Customers_Affected\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints cc\nINNER JOIN DEMO_ComplaintAnalysis.Customer_360_Details c\n    ON cc.Customer_ID = c.\"Customer Identifier\"\nWHERE c.\"Affluence Segment\" IN ('Private Banking', 'Mass Affluent')\n    AND cc.product = 'Mortgage'\n    AND cc.issue IS NOT NULL\nGROUP BY cc.issue\nORDER BY Issue_Count DESC;",
+      "notes": "This provides a tactical view of customer pain points, which is a critical input for creating an action plan."
+    },
+    {
+      "id": "complaint_analysis_007",
+      "title": "Most Common Issue per Product",
+      "business_intent": "To identify the single most frequently reported issue for each product category. This provides a high-level overview of the primary pain point associated with each product offering.",
+      "category": "Issue Analysis",
+      "natural_language_variations": [
+        "What is the top issue for each product?",
+        "Find the number one complaint for credit cards.",
+        "List the primary issue across all products."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "top issue",
+        "product",
+        "window function",
+        "row_number",
+        "qualify"
+      ],
+      "query": "SELECT \n    product,\n    issue,\n    COUNT(*) as Issue_Count\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nGROUP BY product, issue\nQUALIFY ROW_NUMBER() OVER (PARTITION BY product ORDER BY COUNT(*) DESC) = 1;",
+      "notes": "The QUALIFY clause with ROW_NUMBER() is a powerful Teradata feature for filtering rows based on the result of a window function, used here to find the top issue per product partition."
+    },
+    {
+      "id": "complaint_analysis_008",
+      "title": "Identify Companies with Major Complaint Spikes",
+      "business_intent": "To identify specific companies that experienced a sudden, massive spike in complaints on particular dates. This is often used to correlate internal data with public news events like data breaches or lawsuits.",
+      "category": "Event Correlation Analysis",
+      "natural_language_variations": [
+        "Were there any complaint spikes related to the Equifax breach?",
+        "Which companies had over 500 complaints on a single day?",
+        "Find complaint outliers by company."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "spike",
+        "outlier",
+        "event",
+        "breach",
+        "lawsuit",
+        "company"
+      ],
+      "query": "SELECT \n    date_received, \n    company, \n    COUNT(company) as counts\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE date_received IN (\n    '2017-01-19', \n    '2017-01-20', \n    '2017-09-08', \n    '2017-09-09', \n    '2017-09-13'\n)\nGROUP BY date_received, company\nHAVING counts > 500\nORDER BY date_received, counts desc;",
+      "notes": "This query was used in an analysis to link complaint spikes to the Navient Lawsuit (Jan 2017) and the Equifax Breach (Sep 2017)."
+    },
+    {
+      "id": "complaint_analysis_009",
+      "title": "Geographic Hotspots for Debt Collection Complaints",
+      "business_intent": "To identify which states have the highest number of complaints specifically related to 'Debt collection'. This can help focus compliance and service efforts on particular regions.",
+      "category": "Geographic Analysis",
+      "natural_language_variations": [
+        "Where are most of our debt collection complaints coming from?",
+        "Show me a state-by-state breakdown for debt collection issues.",
+        "What are the geographic hotspots for a specific product's complaints?"
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "debt collection",
+        "state",
+        "geographic",
+        "hotspot"
+      ],
+      "query": "SELECT\n    state,\n    COUNT(*) AS Complaint_Count\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE product = 'Debt collection'\nGROUP BY 1\nORDER BY 2 DESC;",
+      "notes": "A simple but effective query to narrow down analysis to a specific product and geographic dimension."
+    },
+    {
+      "id": "complaint_analysis_010",
+      "title": "Top 3 States by Complaint Count for Each Product",
+      "business_intent": "For each product, identify the top three states that generate the most complaints. This helps understand regional variations in product issues and customer satisfaction.",
+      "category": "Geographic Analysis",
+      "natural_language_variations": [
+        "What are the top 3 states for credit card complaints?",
+        "For each product, show me its biggest problem states.",
+        "Show regional complaint leaders by product."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "top 3",
+        "state",
+        "product",
+        "geographic",
+        "window function",
+        "qualify"
+      ],
+      "query": "SELECT\n    product,\n    state,\n    COUNT(*) as Complaint_Count\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE state IS NOT NULL\nGROUP BY product, state\nQUALIFY ROW_NUMBER() OVER (PARTITION BY product ORDER BY COUNT(*) DESC) <= 3\nORDER BY product, Complaint_Count DESC;",
+      "notes": "This query effectively uses QUALIFY and ROW_NUMBER() to perform a 'top-N-per-group' analysis, a common and powerful analytical pattern."
+    },
+    {
+      "id": "complaint_analysis_011",
+      "title": "Calculate Total CLV At Risk by Issue",
+      "business_intent": "To quantify the financial risk associated with different complaint issues by summing the Customer Lifetime Value (CLV) of all affected high-value customers. This helps prioritize issues that impact the most valuable clients.",
+      "category": "Financial Risk Analysis",
+      "natural_language_variations": [
+        "What's the financial impact of our top issues?",
+        "Calculate the total CLV at risk for each complaint type.",
+        "Which issues are affecting our most profitable customers?"
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "financial risk",
+        "clv",
+        "at risk",
+        "issue",
+        "high-value"
+      ],
+      "query": "SELECT \n    c.\"Affluence Segment\",\n    cc.issue,\n    COUNT(DISTINCT cc.Customer_ID) as Affected_Customers,\n    CAST(SUM(c.\"Customer Lifetime Value\") AS DECIMAL(15,2)) as Total_CLV_At_Risk,\n    CAST(AVG(c.\"Bank Tenure\") AS DECIMAL(5,2)) as Avg_Tenure\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints cc\nINNER JOIN DEMO_ComplaintAnalysis.Customer_360_Details c\n    ON cc.Customer_ID = c.\"Customer Identifier\"\nWHERE c.\"Customer Lifetime Value\" > 1000\nGROUP BY c.\"Affluence Segment\", cc.issue\nHAVING COUNT(DISTINCT cc.Customer_ID) > 5\nORDER BY Total_CLV_At_Risk DESC;",
+      "notes": "This is a critical query for demonstrating business impact, directly linking operational issues to potential revenue loss."
+    },
+    {
+      "id": "complaint_analysis_012",
+      "title": "Year-Over-Year Complaint Comparison",
+      "business_intent": "To compare the annual complaint volumes for each product for the current and previous year, identifying significant growth or reduction in complaints.",
+      "category": "Time-Series Analysis",
+      "natural_language_variations": [
+        "Show me a year-over-year comparison of complaints.",
+        "How do this year's complaints compare to last year?",
+        "Analyze the annual complaint trend."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "time-series",
+        "year-over-year",
+        "yoy",
+        "trend",
+        "comparison"
+      ],
+      "query": "SELECT \n    EXTRACT(YEAR FROM date_received) as Year,\n    product,\n    COUNT(*) as Annual_Complaints\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE EXTRACT(YEAR FROM date_received) >= EXTRACT(YEAR FROM CURRENT_DATE) - 1\nGROUP BY 1, 2\nORDER BY 1 DESC, 3 DESC;",
+      "notes": "A fundamental time-series query for executive reporting to show high-level trends."
+    },
+    {
+      "id": "complaint_analysis_013",
+      "title": "Quarterly Complaint Analysis",
+      "business_intent": "To aggregate complaint data by year and quarter, allowing for the identification of seasonal trends or recent changes in complaint volume that might be missed in an annual view.",
+      "category": "Time-Series Analysis",
+      "natural_language_variations": [
+        "Show me the quarterly complaint breakdown.",
+        "Did complaints increase this quarter?",
+        "Analyze quarterly complaint data."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "time-series",
+        "quarterly",
+        "qoq",
+        "trend",
+        "case statement"
+      ],
+      "query": "SELECT \n    EXTRACT(YEAR FROM date_received) as Year,\n    CASE \n        WHEN EXTRACT(MONTH FROM date_received) IN (1,2,3) THEN 'Q1'\n        WHEN EXTRACT(MONTH FROM date_received) IN (4,5,6) THEN 'Q2'\n        WHEN EXTRACT(MONTH FROM date_received) IN (7,8,9) THEN 'Q3'\n        ELSE 'Q4'\n    END as Quarter,\n    COUNT(*) as Quarterly_Complaints\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nGROUP BY 1, 2\nORDER BY 1 DESC, 2;",
+      "notes": "Uses a CASE statement to derive the quarter from the month. Useful for spotting trends like the '45% increase this quarter' mentioned in the demo script."
+    },
+    {
+      "id": "complaint_analysis_014",
+      "title": "Recent Complaints (Last 30 Days)",
+      "business_intent": "To get a snapshot of very recent complaint activity by product, focusing only on the last 30 days. This is useful for near-real-time operational monitoring.",
+      "category": "Time-Series Analysis",
+      "natural_language_variations": [
+        "What are the latest complaint trends?",
+        "Show me complaints from the last 30 days.",
+        "Recent complaint activity by product."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "recent",
+        "last 30 days",
+        "operational",
+        "monitoring"
+      ],
+      "query": "SELECT \n    product,\n    COUNT(*) as Recent_Complaints\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE date_received >= CURRENT_DATE - 30\nGROUP BY product\nORDER BY Recent_Complaints DESC;",
+      "notes": "Simple date arithmetic makes this query efficient for frequent execution."
+    },
+    {
+      "id": "complaint_analysis_015",
+      "title": "Customer Segmentation by Profitability",
+      "business_intent": "To segment the customer base into profitability tiers ('High', 'Medium', 'Low') and analyze the characteristics (like average tenure and total deposits) of each tier.",
+      "category": "Customer Segmentation",
+      "natural_language_variations": [
+        "How do our customers break down by profitability?",
+        "Analyze our customer profitability tiers.",
+        "Show me the average tenure of our most profitable customers."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "customer segment",
+        "profitability",
+        "tier",
+        "case statement"
+      ],
+      "query": "SELECT \n    CASE \n        WHEN \"Customer Profitability\" >= 200 THEN 'High Profit'\n        WHEN \"Customer Profitability\" >= 100 THEN 'Medium Profit'\n        ELSE 'Low Profit'\n    END as Profit_Tier,\n    COUNT(*) as Customer_Count,\n    CAST(AVG(\"Bank Tenure\") AS DECIMAL(5,2)) as Avg_Tenure,\n    CAST(SUM(\"Total Deposit Balance\") AS DECIMAL(15,2)) as Total_Deposits\nFROM DEMO_ComplaintAnalysis.Customer_360_Details\nGROUP BY 1\nORDER BY \n    CASE Profit_Tier\n        WHEN 'High Profit' THEN 1\n        WHEN 'Medium Profit' THEN 2\n        ELSE 3\n    END;",
+      "notes": "A good example of using a CASE statement both in the SELECT and ORDER BY clauses for custom segmentation and sorting."
+    },
+    {
+      "id": "complaint_analysis_016",
+      "title": "Mortgage Complaints by Customer Value (High vs Standard)",
+      "business_intent": "To compare the volume of mortgage-related complaints between 'High-Value' customers (Private Banking, Mass Affluent) and 'Standard' customers, providing a clear picture of who is most affected.",
+      "category": "Customer Segmentation",
+      "natural_language_variations": [
+        "Compare mortgage complaints for high-value versus standard customers.",
+        "Are high-value customers complaining more about mortgages?",
+        "Segment mortgage complaints by customer value."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "high-value",
+        "standard",
+        "segment",
+        "mortgage",
+        "comparison"
+      ],
+      "query": "SELECT \n    CASE \n        WHEN c.\"Affluence Segment\" IN ('Private Banking', 'Mass Affluent') THEN 'High-Value'\n        ELSE 'Standard'\n    END as Customer_Segment,\n    COUNT(DISTINCT cc.complaint_id) as Total_Complaints,\n    COUNT(DISTINCT cc.Customer_ID) as Affected_Customers\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints cc\nINNER JOIN DEMO_ComplaintAnalysis.Customer_360_Details c\n    ON cc.Customer_ID = c.\"Customer Identifier\"\nWHERE cc.product = 'Mortgage'\nGROUP BY 1\nORDER BY 1;",
+      "notes": "This query simplifies the affluence segments into a binary 'High-Value' vs 'Standard' grouping for easy comparison."
+    },
+    {
+      "id": "complaint_analysis_017",
+      "title": "Deep Dive into All Issues for a Single Product",
+      "business_intent": "To get a complete list of all unique complaint issues and their counts for a single, specific product (e.g., 'Mortgage'). This is a deeper dive than a 'Top N' query and is useful for comprehensive reviews.",
+      "category": "Root Cause Analysis",
+      "natural_language_variations": [
+        "List all the issues for mortgage complaints.",
+        "What are people complaining about regarding mortgages?",
+        "Give me a full issue breakdown for the mortgage product."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "issue",
+        "breakdown",
+        "mortgage",
+        "root cause"
+      ],
+      "query": "SELECT\n    issue,\n    COUNT(*) AS Issue_Count\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE product = 'Mortgage'\nGROUP BY 1\nORDER BY 2 DESC;",
+      "notes": "A straightforward but essential query for the 'Deep Dive' phase of analysis."
+    },
+    {
+      "id": "complaint_analysis_018",
+      "title": "Retrieve Complaint Narratives for High-Value Customers",
+      "business_intent": "To retrieve the actual text narratives of complaints submitted by a specific customer segment ('Mass Affluent') for a specific product ('Credit card'). This provides qualitative context to the quantitative data.",
+      "category": "Qualitative Analysis",
+      "natural_language_variations": [
+        "Show me some sample complaints from our Mass Affluent customers.",
+        "What are our high-value customers actually saying in their complaints?",
+        "Pull the complaint narratives for credit card issues."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "narrative",
+        "qualitative",
+        "sample complaint",
+        "text analysis"
+      ],
+      "query": "SELECT\n    c360d.\"Name\",\n    c360d.\"Bank Tenure\",\n    c360c.consumer_complaint_narrative\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints AS c360c\nJOIN DEMO_ComplaintAnalysis.Customer_360_Details AS c360d\n    ON c360c.Customer_ID = c360d.\"Customer Identifier\"\nWHERE c360d.\"Affluence Segment\" = 'Mass Affluent'\n  AND c360c.product = 'Credit card';",
+      "notes": "This type of query is crucial for the 'Pattern Detected' part of the demo, providing actual samples for context."
+    },
+    {
+      "id": "complaint_analysis_019",
+      "title": "Geographic Complaint Distribution for Valuable Customers",
+      "business_intent": "To analyze the geographic distribution (by state) of complaints for valuable customer segments (excluding 'Mass Market') in key states, and to calculate the average total balance of these complaining customers.",
+      "category": "Geographic Analysis",
+      "natural_language_variations": [
+        "Where are our valuable customers complaining from?",
+        "Show me state-level complaints for non-mass-market customers.",
+        "Analyze geographic complaints from valuable customers in CA, NY, and TX."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "geographic",
+        "state",
+        "high-value",
+        "balance",
+        "join"
+      ],
+      "query": "SELECT \n    cc.state,\n    c.\"Affluence Segment\",\n    COUNT(*) as Complaint_Count,\n    COUNT(DISTINCT cc.Customer_ID) as Unique_Customers,\n    CAST(AVG(COALESCE(c.\"Total Deposit Balance\",0) + \n              COALESCE(c.\"Total Credit Balance\",0) + \n              COALESCE(c.\"Total Investments AUM\",0)) AS DECIMAL(18,2)) as Avg_Total_Balance\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints cc\nINNER JOIN DEMO_ComplaintAnalysis.Customer_360_Details c\n    ON cc.Customer_ID = c.\"Customer Identifier\"\nWHERE cc.state IN ('CA', 'NY', 'TX', 'FL', 'WA')\n    AND c.\"Affluence Segment\" <> 'Mass Market'\nGROUP BY cc.state, c.\"Affluence Segment\"\nORDER BY Complaint_Count DESC;",
+      "notes": "A complex query combining geographic, segmentation, and financial profiling."
+    },
+    {
+      "id": "complaint_analysis_020",
+      "title": "Analysis of Product Holding Patterns",
+      "business_intent": "To identify which customer segments are holding a specific product (e.g., Mortgage) and analyze their average CLV. This helps understand the value of customers who have adopted key products.",
+      "category": "Customer Segmentation",
+      "natural_language_variations": [
+        "Which of our segments hold mortgages?",
+        "Analyze the CLV of customers with mortgages.",
+        "Show product holding patterns for our affluence segments."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "product holding",
+        "mortgage",
+        "customer segment",
+        "clv"
+      ],
+      "query": "SELECT \n    \"Product Holdings\",\n    \"Affluence Segment\",\n    COUNT(*) as Customer_Count,\n    CAST(AVG(\"Customer Lifetime Value\") AS DECIMAL(10,2)) as Avg_CLV\nFROM DEMO_ComplaintAnalysis.Customer_360_Details\nWHERE \"Product Holdings\" LIKE '%Mortgage%'\nGROUP BY \"Product Holdings\", \"Affluence Segment\"\nORDER BY Avg_CLV DESC;",
+      "notes": "Uses the LIKE operator to find a product within a field that may contain multiple product names."
+    },
+    {
+      "id": "complaint_analysis_021",
+      "title": "Top 5 Complaint Categories with Percentage of Total",
+      "business_intent": "To quickly identify the top 5 product categories driving complaint volume and show their contribution as a percentage of all complaints. This is a common starting point for any complaint analysis.",
+      "category": "Basic Aggregation",
+      "natural_language_variations": [
+        "What are our top 5 biggest complaint areas?",
+        "Show me the main drivers of complaint volume.",
+        "Focus on our top issues by product."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "top 5",
+        "complaint",
+        "volume",
+        "percentage",
+        "product"
+      ],
+      "query": "SELECT TOP 5\n    product,\n    COUNT(*) as Complaint_Volume,\n    CAST(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER() AS DECIMAL(5,2)) as Pct_of_Total\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nGROUP BY product\nORDER BY Complaint_Volume DESC;",
+      "notes": "Combines TOP N with a window function for a concise and informative summary."
+    },
+    {
+      "id": "complaint_analysis_022",
+      "title": "Complaints by Submission Channel",
+      "business_intent": "To understand how customers are submitting their complaints (e.g., Web, Phone, Mail) and identify the most common channels.",
+      "category": "Operational Analysis",
+      "natural_language_variations": [
+        "How are customers submitting complaints?",
+        "What is our most common complaint channel?",
+        "Breakdown of complaints by submission method."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "submission channel",
+        "submitted_via",
+        "operational"
+      ],
+      "query": "SELECT\n    submitted_via,\n    COUNT(*) AS Complaint_Count\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nGROUP BY 1\nORDER BY 2 DESC;",
+      "notes": "Simple aggregation that provides insight into customer behavior and operational load."
+    },
+    {
+      "id": "complaint_analysis_023",
+      "title": "Top Issue within each Credit Card Sub-Product",
+      "business_intent": "To perform a granular analysis within the 'Credit Card' product category by finding the single most common issue for each sub-product (e.g., 'General-purpose credit card'). This helps pinpoint very specific problem areas.",
+      "category": "Root Cause Analysis",
+      "natural_language_variations": [
+        "What's the top issue for general purpose credit cards?",
+        "Drill down into credit card sub-product complaints.",
+        "Find the biggest problem for each type of credit card."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "sub-product",
+        "credit card",
+        "root cause",
+        "qualify",
+        "window function"
+      ],
+      "query": "SELECT\n    sub_product,\n    issue,\n    COUNT(*) as Issue_Count\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE product = 'Credit card' AND sub_product IS NOT NULL\nGROUP BY 1, 2\nQUALIFY ROW_NUMBER() OVER (PARTITION BY sub_product ORDER BY COUNT(*) DESC) = 1;",
+      "notes": "A powerful example of a deep-dive analysis using QUALIFY to narrow down results within a partition."
+    },
+    {
+      "id": "complaint_analysis_024",
+      "title": "Average CLV of Disputed Complaints",
+      "business_intent": "To calculate the average Customer Lifetime Value (CLV) of customers who have disputed the company's response to their complaint. A high value here indicates that valuable customers are not satisfied with the resolution process.",
+      "category": "Financial Risk Analysis",
+      "natural_language_variations": [
+        "What is the average value of a customer who disputes a complaint?",
+        "Are high-value customers disputing our complaint responses?",
+        "Analyze the CLV of disputed cases."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "dispute",
+        "clv",
+        "customer satisfaction",
+        "resolution"
+      ],
+      "query": "SELECT\n    AVG(c360d.\"Customer Lifetime Value\") AS Avg_CLV_of_Disputed_Customers\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints AS c360c\nJOIN DEMO_ComplaintAnalysis.Customer_360_Details AS c360d\n    ON c360c.Customer_ID = c360d.\"Customer Identifier\"\nWHERE c360c.consumer_disputed = 'Yes';",
+      "notes": "This query helps quantify the risk associated with failed complaint resolutions."
+    },
+    {
+      "id": "complaint_analysis_025",
+      "title": "Count of High-Value Complaints in Private Banking",
+      "business_intent": "To get a quick, specific count of all complaints filed by customers in the 'Private Banking' segment. This is a key metric for monitoring the health of the relationship with the most valuable customer tier.",
+      "category": "Metric Tracking",
+      "natural_language_variations": [
+        "How many complaints do we have from Private Banking?",
+        "Count the complaints from our top-tier customers.",
+        "Give me the total complaint count for the Private Banking segment."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "private banking",
+        "high-value",
+        "count",
+        "kpi",
+        "metric"
+      ],
+      "query": "SELECT\n    COUNT(c360c.complaint_id) AS High_Value_Complaint_Count\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints AS c360c\nJOIN DEMO_ComplaintAnalysis.Customer_360_Details AS c360d\n    ON c360c.Customer_ID = c360d.\"Customer Identifier\"\nWHERE c360d.\"Affluence Segment\" = 'Private Banking';",
+      "notes": "A simple but powerful query for tracking a key performance indicator (KPI)."
+    },
+    {
+      "id": "complaint_analysis_026",
+      "title": "Complaints in Current Month",
+      "business_intent": "To count the number of complaints for each product that have been received in the current calendar month.",
+      "category": "Time-Series Analysis",
+      "natural_language_variations": [
+        "How many complaints have we received this month?",
+        "Show current month's complaints by product.",
+        "What is the complaint volume for this month so far?"
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "current month",
+        "time-series",
+        "real-time"
+      ],
+      "query": "SELECT \n    product,\n    COUNT(*) as Current_Month_Complaints\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE EXTRACT(YEAR FROM date_received) = EXTRACT(YEAR FROM CURRENT_DATE)\n    AND EXTRACT(MONTH FROM date_received) = EXTRACT(MONTH FROM CURRENT_DATE)\nGROUP BY product;",
+      "notes": "Useful for dashboards and regular operational reports."
+    },
+    {
+      "id": "complaint_analysis_027",
+      "title": "Weekly Complaint Analysis",
+      "business_intent": "To aggregate complaint counts by the start of the week for the last 30 days, enabling a more granular view of recent trends than a monthly aggregation.",
+      "category": "Time-Series Analysis",
+      "natural_language_variations": [
+        "Show me weekly complaint volumes.",
+        "How have complaints trended week-over-week recently?",
+        "Analyze weekly complaint data."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "weekly",
+        "time-series",
+        "trend",
+        "date arithmetic"
+      ],
+      "query": "SELECT \n    date_received - (EXTRACT(DOW FROM date_received) - 1) as Week_Start,\n    COUNT(*) as Weekly_Complaints\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE date_received >= CURRENT_DATE - 30\nGROUP BY 1\nORDER BY 1 DESC;",
+      "notes": "The expression `date_received - (EXTRACT(DOW FROM date_received) - 1)` calculates the first day of the week for any given date."
+    },
+    {
+      "id": "complaint_analysis_028",
+      "title": "Previous Quarter Complaint Analysis",
+      "business_intent": "To analyze complaint volumes from the immediate previous quarter. This is essential for quarterly business reviews and for comparing against the current quarter's performance.",
+      "category": "Time-Series Analysis",
+      "natural_language_variations": [
+        "What were the complaint volumes last quarter?",
+        "Show me the data for the previous quarter.",
+        "Analyze last quarter's complaint trends."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "previous quarter",
+        "time-series",
+        "qbr",
+        "reporting"
+      ],
+      "query": "SELECT\n    product,\n    COUNT(*) AS Complaint_Volume\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE date_received >= ADD_MONTHS(TRUNC(CURRENT_DATE, 'Q'), -3)\n  AND date_received < TRUNC(CURRENT_DATE, 'Q')\nGROUP BY 1\nORDER BY 2 DESC;",
+      "notes": "TRUNC(CURRENT_DATE, 'Q') gets the first day of the current quarter. This query effectively captures all of the preceding quarter."
+    },
+    {
+      "id": "complaint_analysis_029",
+      "title": "Top 5 States by Avg CLV of Complainants",
+      "business_intent": "To identify the top 5 states not by complaint volume, but by the average Customer Lifetime Value (CLV) of the customers who are complaining. This highlights geographic areas where high-value customers are dissatisfied.",
+      "category": "Geographic Analysis",
+      "natural_language_variations": [
+        "In which states are our most valuable customers complaining?",
+        "Show me the top 5 states ranked by the CLV of complainants.",
+        "Where are we having issues with high-value customers?"
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "state",
+        "geographic",
+        "clv",
+        "high-value",
+        "avg"
+      ],
+      "query": "SELECT TOP 5\n    cc.state,\n    COUNT(*) as State_Complaints,\n    CAST(AVG(c.\"Customer Lifetime Value\") AS DECIMAL(10,2)) as Avg_CLV\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints cc\nINNER JOIN DEMO_ComplaintAnalysis.Customer_360_Details c\n    ON cc.Customer_ID = c.\"Customer Identifier\"\nWHERE cc.state IS NOT NULL\nGROUP BY cc.state\nORDER BY Avg_CLV DESC;",
+      "notes": "This shifts the focus from volume to value, providing a different perspective on geographic risk."
+    },
+    {
+      "id": "complaint_analysis_030",
+      "title": "Data Discovery - Random Sample of a Table",
+      "business_intent": "To quickly retrieve a small, random sample of rows from a table to understand its structure and the type of data it contains without having to query the entire table.",
+      "category": "Data Discovery",
+      "natural_language_variations": [
+        "Show me a sample of the consumer complaints data.",
+        "Let's see what the Customer_360_Details table looks like.",
+        "Can I get a few random rows to explore the data?"
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "sample",
+        "discovery",
+        "explore",
+        "preview"
+      ],
+      "query": "SELECT * \nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nSAMPLE 10;",
+      "notes": "The SAMPLE clause is a highly efficient way in Teradata to get a random sample of data for exploratory analysis."
+    },
+    {
+      "id": "pattern_guide_001",
+      "title": "Segment Discovery Pattern",
+      "business_intent": "When asked about what customer segments exist, query all distinct segment-related columns from the customer details table to provide a comprehensive list.",
+      "category": "Data Discovery",
+      "natural_language_variations": [
+        "What customer segments do we have?",
+        "Show me the available customer segments.",
+        "List all segment types."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "discovery",
+        "segments",
+        "distinct",
+        "union"
+      ],
+      "query": "SELECT DISTINCT \n    \"Affluence Segment\" as Segment_Name,\n    'Affluence' as Segment_Category\nFROM DEMO_ComplaintAnalysis.Customer_360_Details\nWHERE \"Affluence Segment\" IS NOT NULL\nUNION ALL\nSELECT DISTINCT \n    \"Digital Banking Segment\",\n    'Digital Banking'\nFROM DEMO_ComplaintAnalysis.Customer_360_Details\nWHERE \"Digital Banking Segment\" IS NOT NULL\nUNION ALL\nSELECT DISTINCT \n    \"Branch Banking Segment\",\n    'Branch Banking'\nFROM DEMO_ComplaintAnalysis.Customer_360_Details\nWHERE \"Branch Banking Segment\" IS NOT NULL;",
+      "notes": "This pattern uses UNION ALL to combine distinct values from multiple segment columns into a single list for discovery purposes."
+    },
+    {
+      "id": "pattern_guide_002",
+      "title": "Credit Reporting Analysis Pattern",
+      "business_intent": "When querying for 'credit reporting' complaints, always use the full, exact product name from the database to ensure accurate results.",
+      "category": "Filtering & Joins",
+      "natural_language_variations": [
+        "Show credit reporting complaints by segment",
+        "How many credit reporting issues are there?",
+        "Analyze credit reporting complaints."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Details",
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints"
+      ],
+      "keywords": [
+        "credit reporting",
+        "product name",
+        "exact match"
+      ],
+      "query": "SELECT \n    Customer_360_Details.\"Affluence Segment\",\n    COUNT(DISTINCT Customer_360_Complaints.complaint_id) as Complaint_Count\nFROM DEMO_ComplaintAnalysis.Customer_360_Details\nINNER JOIN DEMO_ComplaintAnalysis.Customer_360_Complaints\n    ON Customer_360_Details.\"Customer Identifier\" = Customer_360_Complaints.Customer_ID\nWHERE Customer_360_Complaints.product = 'Credit reporting, credit repair services, or other personal consumer reports'\nGROUP BY Customer_360_Details.\"Affluence Segment\";",
+      "notes": "Crucially, the product name is 'Credit reporting, credit repair services, or other personal consumer reports', not the shorthand 'Credit reporting'. Using the exact name is vital."
+    },
+    {
+      "id": "pattern_guide_003",
+      "title": "Handling Missing Segments",
+      "business_intent": "When grouping by a column that may contain NULLs, such as a customer segment, use COALESCE to assign a default name like 'Unassigned' to the NULL group for clearer reporting.",
+      "category": "Data Cleaning & Aggregation",
+      "natural_language_variations": [
+        "Which segments have the most complaints?",
+        "Group complaints by segment, including unassigned ones.",
+        "Show complaint counts for all segments."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Details",
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints"
+      ],
+      "keywords": [
+        "coalesce",
+        "null handling",
+        "segment",
+        "unassigned"
+      ],
+      "query": "SELECT \n    COALESCE(Customer_360_Details.\"Affluence Segment\", 'Unassigned') as Segment,\n    COUNT(DISTINCT Customer_360_Complaints.complaint_id) as Complaints\nFROM DEMO_ComplaintAnalysis.Customer_360_Details\nLEFT JOIN DEMO_ComplaintAnalysis.Customer_360_Complaints\n    ON Customer_360_Details.\"Customer Identifier\" = Customer_360_Complaints.Customer_ID\nGROUP BY 1\nORDER BY Complaints DESC;",
+      "notes": "Using COALESCE in the SELECT and GROUP BY ensures that records with NULL segments are not discarded and are grouped into a clear category."
+    },
+    {
+      "id": "pattern_guide_004",
+      "title": "Pattern: Joining on Inconsistent Column Names",
+      "business_intent": "To link customer complaints to their detailed profiles by joining tables on their respective key columns, even when the column names are different (e.g., `Customer_ID` vs. `\"Customer Identifier\"`) and require special handling like quotes.",
+      "category": "Filtering & Joins",
+      "natural_language_variations": [
+        "How do I join customer details to complaints?",
+        "Link complaints to the customer segment.",
+        "Show complaints by affluence segment."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Customer_360_Complaints",
+        "DEMO_ComplaintAnalysis.Customer_360_Details"
+      ],
+      "keywords": [
+        "join",
+        "inconsistent schema",
+        "column name",
+        "quoted identifier"
+      ],
+      "query": "SELECT\n    d.\"Affluence Segment\",\n    COUNT(c.complaint_id) as Complaint_Count\nFROM DEMO_ComplaintAnalysis.Customer_360_Complaints AS c\nJOIN DEMO_ComplaintAnalysis.Customer_360_Details AS d\n    ON c.Customer_ID = d.\"Customer Identifier\"\nGROUP BY 1 ORDER BY 2 DESC;",
+      "notes": "This highlights a common data issue. The join condition `c.Customer_ID = d.\"Customer Identifier\"` explicitly maps two differently named columns. Furthermore, `\"Customer Identifier\"` must be in double quotes because it contains a space, a practice required for non-standard column names."
+    },
+    {
+      "id": "pattern_guide_005",
+      "title": "Pattern: Handling Division by Zero in Ratios",
+      "business_intent": "To rank companies by complaint volume while safely calculating a metric like the dispute rate, proactively avoiding division-by-zero errors for companies that might have zero total complaints.",
+      "category": "Company Analysis",
+      "natural_language_variations": [
+        "Rank companies by complaints and show their dispute rate.",
+        "Which companies have the highest dispute rates?",
+        "Calculate dispute rate per company safely."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "division by zero",
+        "nullifzero",
+        "dispute rate",
+        "safe query",
+        "teradata"
+      ],
+      "query": "SELECT TOP 10\n    company,\n    COUNT(*) as total_complaints,\n    COUNT(DISTINCT product) as product_variety,\n    CAST(SUM(CASE WHEN consumer_disputed = 'Yes' THEN 1 ELSE 0 END) * 100.0 / \n         NULLIFZERO(COUNT(*)) AS DECIMAL(5,2)) as dispute_rate\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nGROUP BY company\nORDER BY total_complaints DESC;",
+      "notes": "This pattern uses the Teradata-specific `NULLIFZERO()` function. It checks if the denominator `COUNT(*)` is zero; if it is, it returns NULL, preventing a 'division by zero' error and making the calculation robust."
+    },
+    {
+      "id": "complaint_analysis_031",
+      "title": "Top Issues Across All Products",
+      "business_intent": "To get a high-level overview of the most frequent pain points customers are facing, regardless of product, by ranking all unique issues by their frequency.",
+      "category": "Issue Analysis",
+      "natural_language_variations": [
+        "What are the most common complaints overall?",
+        "Show me the top 15 issues across all products.",
+        "Which issues affect the most products?"
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "top issues",
+        "frequency",
+        "aggregation"
+      ],
+      "query": "SELECT TOP 15\n    issue,\n    COUNT(*) as frequency,\n    COUNT(DISTINCT product) as affected_products\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE issue IS NOT NULL\nGROUP BY issue\nORDER BY frequency DESC;",
+      "notes": "A simple but powerful query to quickly identify systemic, cross-product issues."
+    },
+    {
+      "id": "complaint_analysis_032",
+      "title": "Top 20 Product-Issue Combinations",
+      "business_intent": "To identify the most frequent specific complaints by looking at the combination of a product and its associated issue. This provides a more granular view than looking at products or issues in isolation.",
+      "category": "Root Cause Analysis",
+      "natural_language_variations": [
+        "What are the most common mortgage issues?",
+        "Show me the top 20 specific product and issue pairs.",
+        "Which product-issue combination has the most complaints?"
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "product-issue",
+        "combination",
+        "granular analysis"
+      ],
+      "query": "SELECT TOP 20\n    product,\n    issue,\n    COUNT(*) as complaints,\n    CAST(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER() AS DECIMAL(5,2)) as pct_of_total\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE product IS NOT NULL AND issue IS NOT NULL\nGROUP BY product, issue\nORDER BY complaints DESC;",
+      "notes": "Grouping by two columns allows for a more detailed breakdown of complaint drivers."
+    },
+    {
+      "id": "complaint_analysis_033",
+      "title": "Top 10 ZIP Codes by Complaint Concentration",
+      "business_intent": "To identify hyper-local geographic areas (by ZIP code) with the highest concentration of complaints, which could indicate localized service issues or demographic trends.",
+      "category": "Geographic Analysis",
+      "natural_language_variations": [
+        "Which zip codes have the most complaints?",
+        "Show me complaint hotspots by zip code.",
+        "What are the top 10 areas for complaints?"
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "zip code",
+        "geographic",
+        "concentration",
+        "hotspot"
+      ],
+      "query": "SELECT TOP 10\n    zip_code,\n    state,\n    COUNT(*) as complaints\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE zip_code IS NOT NULL\nGROUP BY zip_code, state\nORDER BY complaints DESC;",
+      "notes": "Provides the most granular level of standard geographic analysis available in the dataset."
+    },
+    {
+      "id": "complaint_analysis_034",
+      "title": "Response Quality and Channel Analysis",
+      "business_intent": "To analyze the effectiveness of different company responses to consumers and see how they are distributed across the available response categories.",
+      "category": "Company Analysis",
+      "natural_language_variations": [
+        "What are our most common complaint responses?",
+        "How often do we provide monetary relief?",
+        "Breakdown of complaint outcomes."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "company response",
+        "outcome",
+        "resolution",
+        "quality"
+      ],
+      "query": "SELECT \n    company_response_to_consumer,\n    COUNT(*) as response_count,\n    CAST(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER() AS DECIMAL(5,2)) as percentage\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE company_response_to_consumer IS NOT NULL\nGROUP BY company_response_to_consumer\nORDER BY response_count DESC;",
+      "notes": "This query helps in evaluating the consistency and quality of the complaint resolution process."
+    },
+    {
+      "id": "complaint_analysis_035",
+      "title": "Dispute Rate by Product",
+      "business_intent": "To identify which products have the highest rate of disputed complaints, indicating that customers are most dissatisfied with the company's resolution for those product lines.",
+      "category": "Company Analysis",
+      "natural_language_variations": [
+        "Which products have the highest dispute rates?",
+        "Are customers satisfied with our mortgage complaint resolutions?",
+        "Analyze dispute rates across all product categories."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "dispute rate",
+        "product",
+        "customer satisfaction",
+        "resolution"
+      ],
+      "query": "SELECT \n    product,\n    COUNT(*) as total_complaints,\n    SUM(CASE WHEN consumer_disputed = 'Yes' THEN 1 ELSE 0 END) as disputed,\n    CAST(SUM(CASE WHEN consumer_disputed = 'Yes' THEN 1 ELSE 0 END) * 100.0 / \n         NULLIFZERO(COUNT(*)) AS DECIMAL(5,2)) as dispute_rate\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nGROUP BY product\nORDER BY dispute_rate DESC;",
+      "notes": "A high dispute rate for a product is a strong signal of deeper issues with either the product itself or the process for resolving its complaints."
+    },
+    {
+      "id": "complaint_analysis_036",
+      "title": "Day of Week Complaint Trend Analysis",
+      "business_intent": "To determine if there is a pattern in complaint submission timing by analyzing the volume of complaints for each day of the week. This can help with resource planning for support teams.",
+      "category": "Time-Series Analysis",
+      "natural_language_variations": [
+        "What day of the week do we get the most complaints?",
+        "Is there a weekly pattern to complaints?",
+        "Show me complaint volumes by day of the week."
+      ],
+      "required_tables": [
+        "DEMO_ComplaintAnalysis.Consumer_Complaints"
+      ],
+      "keywords": [
+        "day of week",
+        "weekly trend",
+        "teradata",
+        "date function"
+      ],
+      "query": "SELECT \n    CASE TD_DAY_OF_WEEK(date_received)\n        WHEN 1 THEN 'Sunday'\n        WHEN 2 THEN 'Monday'\n        WHEN 3 THEN 'Tuesday'\n        WHEN 4 THEN 'Wednesday'\n        WHEN 5 THEN 'Thursday'\n        WHEN 6 THEN 'Friday'\n        WHEN 7 THEN 'Saturday'\n    END as day_of_week,\n    COUNT(*) as complaints\nFROM DEMO_ComplaintAnalysis.Consumer_Complaints\nWHERE date_received IS NOT NULL\nGROUP BY 1, TD_DAY_OF_WEEK(date_received)\nORDER BY TD_DAY_OF_WEEK(date_received);",
+      "notes": "This query uses the Teradata-specific `TD_DAY_OF_WEEK()` function. A `CASE` statement is used to translate the numeric day into a human-readable name for clear reporting."
+    }
+  ]
+}

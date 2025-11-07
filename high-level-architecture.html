@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teradata Multi-Agent System - High-Level Architecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Google Sans', 'Roboto', Arial, sans-serif;
+            background: #f8f9fa;
+            padding: 40px 20px;
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #1a73e8;
+            font-size: 32px;
+            margin-bottom: 10px;
+            font-weight: 400;
+        }
+        
+        .subtitle {
+            color: #5f6368;
+            font-size: 16px;
+            margin-bottom: 40px;
+        }
+        
+        .architecture-diagram {
+            width: 100%;
+            min-height: 900px;
+            position: relative;
+            border: 1px solid #dadce0;
+            border-radius: 8px;
+            background: #ffffff;
+            padding: 40px;
+        }
+        
+        /* User Section */
+        .user-section {
+            position: absolute;
+            left: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .user-box {
+            background: #1a73e8;
+            color: white;
+            padding: 20px;
+            border-radius: 50%;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(26,115,232,0.3);
+        }
+        
+        .user-label {
+            text-align: center;
+            color: #202124;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        /* Google Cloud Platform Section */
+        .gcp-section {
+            position: absolute;
+            left: 200px;
+            top: 40px;
+            right: 40px;
+            bottom: 40px;
+            border: 2px solid #4285f4;
+            border-radius: 8px;
+            background: #f8f9fa;
+            padding: 30px;
+        }
+        
+        .gcp-header {
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            background: white;
+            padding: 0 10px;
+            color: #1a73e8;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .gcp-logo {
+            position: absolute;
+            top: -15px;
+            right: 20px;
+            background: white;
+            padding: 0 10px;
+            color: #5f6368;
+            font-size: 12px;
+        }
+        
+        /* Agentspace */
+        .agentspace {
+            position: absolute;
+            left: 30px;
+            top: 80px;
+            width: 220px;
+            background: white;
+            border: 2px solid #dadce0;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+        }
+        
+        .agentspace-title {
+            color: #202124;
+            font-weight: 500;
+            font-size: 14px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .register-agent {
+            background: #e8f0fe;
+            border: 1px solid #1a73e8;
+            border-radius: 4px;
+            padding: 15px;
+            text-align: center;
+            color: #1a73e8;
+            font-size: 13px;
+            font-weight: 500;
+        }
+        
+        /* Teradata Managed Tenancy */
+        .teradata-tenancy {
+            position: absolute;
+            left: 290px;
+            top: 30px;
+            right: 30px;
+            bottom: 150px;
+            border: 2px solid #ff6d00;
+            border-radius: 8px;
+            background: white;
+            padding: 30px;
+        }
+        
+        .teradata-header {
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            background: white;
+            padding: 0 10px;
+            color: #ff6d00;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        /* Agent Grid */
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 100px;
+            margin-bottom: 20px;
+        }
+        
+        .agent-card {
+            background: #f8f9fa;
+            border: 2px solid #dadce0;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        
+        .agent-card:hover {
+            border-color: #1a73e8;
+            box-shadow: 0 2px 8px rgba(26,115,232,0.2);
+        }
+        
+        .agent-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+        
+        .agent-name {
+            color: #202124;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        
+        .agent-desc {
+            color: #5f6368;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+        
+        /* Root Orchestrator */
+        .root-orchestrator {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 8px;
+            padding: 25px 40px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(102,126,234,0.3);
+            z-index: 10;
+        }
+        
+        .root-icon {
+            font-size: 36px;
+            margin-bottom: 8px;
+        }
+        
+        .root-title {
+            font-weight: 500;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        
+        .root-subtitle {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        
+        /* Infrastructure Layer */
+        .infrastructure {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            right: 30px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+        
+        .infra-box {
+            background: white;
+            border: 2px solid #34a853;
+            border-radius: 6px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .infra-icon {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+        
+        .infra-name {
+            color: #202124;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        .infra-desc {
+            color: #5f6368;
+            font-size: 11px;
+            margin-top: 4px;
+        }
+        
+        /* AI Models Section */
+        .ai-models {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+        }
+        
+        .model-box {
+            background: #e8f0fe;
+            border: 2px solid #1a73e8;
+            border-radius: 6px;
+            padding: 15px 30px;
+            text-align: center;
+        }
+        
+        .model-icon {
+            font-size: 24px;
+            margin-bottom: 6px;
+        }
+        
+        .model-name {
+            color: #1a73e8;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        /* Arrows */
+        .arrow {
+            position: absolute;
+            color: #5f6368;
+            font-size: 24px;
+        }
+        
+        /* Legend */
+        .legend {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            background: white;
+            border: 1px solid #dadce0;
+            border-radius: 4px;
+            padding: 10px;
+            font-size: 11px;
+            color: #5f6368;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 4px 0;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 12px;
+            border-radius: 2px;
+        }
+        
+        /* Responsive Grid for smaller screens */
+        @media (max-width: 1400px) {
+            .agent-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .infrastructure {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Teradata Multi-Agent System Architecture</h1>
+        <p class="subtitle">Production-Ready AI Agent Orchestration on Google Cloud Platform</p>
+        
+        <div class="architecture-diagram">
+            <!-- User -->
+            <div class="user-section">
+                <div class="user-box">👤</div>
+                <div class="user-label">Data Analyst</div>
+            </div>
+            
+            <!-- Arrow from User to GCP -->
+            <div class="arrow" style="left: 130px; top: 50%; transform: translateY(-50%);">➜</div>
+            
+            <!-- Google Cloud Platform Container -->
+            <div class="gcp-section">
+                <div class="gcp-header">Google Cloud Platform</div>
+                <div class="gcp-logo">🌐 Google Cloud</div>
+                
+                <!-- Agentspace -->
+                <div class="agentspace">
+                    <div class="agentspace-title">Agentspace</div>
+                    <div class="register-agent">
+                        📝<br>
+                        Register Agent<br>
+                        <small style="font-size: 11px; opacity: 0.8;">FastAPI Endpoint</small>
+                    </div>
+                </div>
+                
+                <!-- Arrow from Agentspace to Teradata -->
+                <div class="arrow" style="left: 260px; top: 180px;">➜</div>
+                
+                <!-- Teradata Managed Tenancy -->
+                <div class="teradata-tenancy">
+                    <div class="teradata-header">🔶 Teradata Managed Project Tenancy</div>
+                    
+                    <!-- Root Orchestrator -->
+                    <div class="root-orchestrator">
+                        <div class="root-icon">🎯</div>
+                        <div class="root-title">Root Orchestrator Agent</div>
+                        <div class="root-subtitle">Dataagent - Intelligent Routing</div>
+                    </div>
+                    
+                    <!-- Agent Grid -->
+                    <div class="agent-grid">
+                        <div class="agent-card">
+                            <div class="agent-icon">🔨</div>
+                            <div class="agent-name">Query Builder Agent</div>
+                            <div class="agent-desc">SQL Generation & Validation</div>
+                        </div>
+                        
+                        <div class="agent-card">
+                            <div class="agent-icon">📋</div>
+                            <div class="agent-name">Schema Loader Agent</div>
+                            <div class="agent-desc">Metadata Discovery</div>
+                        </div>
+                        
+                        <div class="agent-card">
+                            <div class="agent-icon">🔍</div>
+                            <div class="agent-name">Analyst Agent</div>
+                            <div class="agent-desc">Data Analysis & Insights</div>
+                        </div>
+                        
+                        <div class="agent-card">
+                            <div class="agent-icon">⚡</div>
+                            <div class="agent-name">Query Execution Agent</div>
+                            <div class="agent-desc">Execute & BI Analysis</div>
+                        </div>
+                        
+                        <div class="agent-card">
+                            <div class="agent-icon">📊</div>
+                            <div class="agent-name">Visualization Agent</div>
+                            <div class="agent-desc">Chart Generation</div>
+                        </div>
+                        
+                        <div class="agent-card">
+                            <div class="agent-icon">🔎</div>
+                            <div class="agent-name">Search Tool</div>
+                            <div class="agent-desc">Google Search Integration</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Infrastructure Layer -->
+                    <div class="infrastructure">
+                        <div class="infra-box" style="border-color: #ff6d00;">
+                            <div class="infra-icon">🔌</div>
+                            <div class="infra-name">MCP Server</div>
+                            <div class="infra-desc">Database Connector</div>
+                        </div>
+                        
+                        <div class="infra-box">
+                            <div class="infra-icon">🗄️</div>
+                            <div class="infra-name">Vantage Datastore</div>
+                            <div class="infra-desc">Teradata Database</div>
+                        </div>
+                        
+                        <div class="infra-box">
+                            <div class="infra-icon">🔢</div>
+                            <div class="infra-name">Vector Store</div>
+                            <div class="infra-desc">Embeddings & Search</div>
+                        </div>
+                        
+                        <div class="infra-box">
+                            <div class="infra-icon">📚</div>
+                            <div class="infra-name">Data Store</div>
+                            <div class="infra-desc">Docs, SQL, Syntax</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- AI Models Section -->
+                <div class="ai-models">
+                    <div class="model-box">
+                        <div class="model-icon">✨</div>
+                        <div class="model-name">Gemini 2.5 Pro</div>
+                    </div>
+                    
+                    <div class="model-box">
+                        <div class="model-icon">⚡</div>
+                        <div class="model-name">Gemini 2.5 Flash</div>
+                    </div>
+                    
+                    <div class="model-box">
+                        <div class="model-icon">🤖</div>
+                        <div class="model-name">Vertex AI Agents</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Legend -->
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4285f4;"></div>
+                    <span>Google Cloud Platform</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ff6d00;"></div>
+                    <span>Teradata Tenancy</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #34a853;"></div>
+                    <span>Infrastructure Layer</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+                    <span>Root Orchestrator</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Information Section -->
+        <div style="margin-top: 40px; padding: 30px; background: #f8f9fa; border-radius: 8px;">
+            <h2 style="color: #1a73e8; font-size: 24px; margin-bottom: 20px; font-weight: 400;">Architecture Highlights</h2>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                <div style="background: white; padding: 20px; border-radius: 6px; border-left: 4px solid #1a73e8;">
+                    <h3 style="color: #202124; font-size: 16px; margin-bottom: 10px;">🎯 Orchestration Layer</h3>
+                    <p style="color: #5f6368; font-size: 14px; line-height: 1.6;">
+                        Root Orchestrator Agent manages all specialist agents, ensuring turn-by-turn workflow with explicit user confirmation at each step.
+                    </p>
+                </div>
+                
+                <div style="background: white; padding: 20px; border-radius: 6px; border-left: 4px solid #ff6d00;">
+                    <h3 style="color: #202124; font-size: 16px; margin-bottom: 10px;">🤖 Specialist Agents</h3>
+                    <p style="color: #5f6368; font-size: 14px; line-height: 1.6;">
+                        6 specialized agents handle query building, schema analysis, execution, visualization, and search - each with focused expertise.
+                    </p>
+                </div>
+                
+                <div style="background: white; padding: 20px; border-radius: 6px; border-left: 4px solid #34a853;">
+                    <h3 style="color: #202124; font-size: 16px; margin-bottom: 10px;">🔌 MCP Integration</h3>
+                    <p style="color: #5f6368; font-size: 14px; line-height: 1.6;">
+                        Model Context Protocol server provides real-time database metadata, syntax documentation, and query execution capabilities.
+                    </p>
+                </div>
+                
+                <div style="background: white; padding: 20px; border-radius: 6px; border-left: 4px solid #9c27b0;">
+                    <h3 style="color: #202124; font-size: 16px; margin-bottom: 10px;">📚 Knowledge Systems</h3>
+                    <p style="color: #5f6368; font-size: 14px; line-height: 1.6;">
+                        Vector Store and Data Store provide fast semantic search for SQL patterns, documentation, and embedded knowledge.
+                    </p>
+                </div>
+            </div>
+            
+            <div style="margin-top: 30px; padding: 20px; background: #e8f0fe; border-radius: 6px; border-left: 4px solid #1a73e8;">
+                <h3 style="color: #1a73e8; font-size: 18px; margin-bottom: 10px;">🚀 Key Features</h3>
+                <ul style="color: #5f6368; font-size: 14px; line-height: 1.8; padding-left: 20px;">
+                    <li><strong>Stop-and-Wait Pattern:</strong> No auto-chaining - user reviews each step</li>
+                    <li><strong>Real-time Validation:</strong> Schema and syntax checked against live database</li>
+                    <li><strong>Business Intelligence:</strong> Automatic financial impact and risk analysis</li>
+                    <li><strong>Auto-Visualization:</strong> Charts generated automatically for suitable datasets</li>
+                    <li><strong>Production-Ready:</strong> Powered by Gemini 2.5 Pro/Flash and Vertex AI Agents</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
